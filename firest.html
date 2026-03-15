@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>My Smart Planner</title>
+
+<style>
+
+body{
+font-family:Arial;
+background-image:url("https://static.vecteezy.com/system/resources/previews/003/136/876/large_2x/cute-strawberry-seamless-pattern-vector.jpg");
+background-size:cover;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.container{
+background:white;
+padding:30px;
+border-radius:15px;
+width:750px;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+h1{
+text-align:center;
+color:#d90429;
+}
+
+.inputs{
+display:flex;
+gap:10px;
+margin-bottom:20px;
+}
+
+input,select,button{
+padding:10px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+button{
+background:#ff4d6d;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{
+background:#d90429;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #ddd;
+text-align:center;
+}
+
+.completed{
+text-decoration:line-through;
+color:gray;
+}
+
+.delete{
+background:#ff4d6d;
+color:white;
+border:none;
+padding:5px 10px;
+border-radius:5px;
+cursor:pointer;
+}
+
+#progressBar{
+width:100%;
+background:#eee;
+border-radius:10px;
+margin-top:15px;
+}
+
+#progress{
+height:20px;
+width:0%;
+background:#ff4d6d;
+border-radius:10px;
+transition:0.5s;
+}
+
+#message{
+text-align:center;
+margin-top:15px;
+font-size:18px;
+color:#d90429;
+}
+
+.popup{
+position:fixed;
+top:30px;
+left:50%;
+transform:translateX(-50%);
+background:#ff4d6d;
+color:white;
+padding:20px 40px;
+border-radius:10px;
+font-size:20px;
+display:none;
+}
+
+</style>
+</head>
+
+
+<body>
+
+<div class="container">
+
+<h1>🍓 My Planner</h1>
+
+<div class="inputs">
+
+<input type="date" id="dateInput">
+
+<select id="timeInput">
+<option>All Day</option>
+<option>4:00 AM</option>
+<option>5:00 AM</option>
+<option>6:00 AM</option>
+<option>7:00 AM</option>
+<option>8:00 AM</option>
+<option>9:00 AM</option>
+<option>10:00 AM</option>
+<option>11:00 AM</option>
+<option>12:00 PM</option>
+<option>1:00 PM</option>
+<option>2:00 PM</option>
+<option>3:00 PM</option>
+<option>4:00 PM</option>
+<option>5:00 PM</option>
+<option>6:00 PM</option>
+<option>7:00 PM</option>
+<option>8:00 PM</option>
+<option>9:00 PM</option>
+<option>10:00 PM</option>
+</select>
+
+<input id="taskInput" placeholder="Write your task">
+
+<button onclick="addTask()">Add</button>
+
+</div>
+
+
+<table>
+
+<thead>
+<tr>
+<th>Done</th>
+<th>Date</th>
+<th>Time</th>
+<th>Task</th>
+<th>Delete</th>
+</tr>
+</thead>
+
+<tbody id="taskTable"></tbody>
+
+</table>
+
+
+<div id="progressBar">
+<div id="progress"></div>
+</div>
+
+<div id="message">
+Start your day strong 🌱
+</div>
+
+</div>
+
+<div id="rewardPopup" class="popup">
+🎉 Amazing! All tasks completed!
+</div>
+
+
+<script>
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || []
+
+function saveTasks(){
+localStorage.setItem("tasks",JSON.stringify(tasks))
+}
+
+function renderTasks(){
+
+const table=document.getElementById("taskTable")
+table.innerHTML=""
+
+tasks.forEach((task,index)=>{
+
+const row=document.createElement("tr")
+
+row.innerHTML=`
+<td><input type="checkbox" ${task.done?"checked":""}></td>
+<td>${task.date}</td>
+<td>${task.time}</td>
+<td class="${task.done?"completed":""}">${task.text}</td>
+<td><button class="delete">Delete</button></td>
+`
+
+const checkbox=row.querySelector("input")
+const deleteBtn=row.querySelector(".delete")
+const taskCell=row.children[3]
+
+checkbox.onchange=()=>{
+tasks[index].done=checkbox.checked
+saveTasks()
+renderTasks()
+}
+
+deleteBtn.onclick=()=>{
+tasks.splice(index,1)
+saveTasks()
+renderTasks()
+}
+
+table.appendChild(row)
+
+})
+
+updateProgress()
+
+}
+
+function addTask(){
+
+const text=document.getElementById("taskInput").value
+const date=document.getElementById("dateInput").value
+const time=document.getElementById("timeInput").value
+
+if(text==="") return
+
+tasks.push({
+text,
+date,
+time,
+done:false
+})
+
+saveTasks()
+renderTasks()
+
+document.getElementById("taskInput").value=""
+
+}
+
+function updateProgress(){
+
+const total=tasks.length
+const completed=tasks.filter(t=>t.done).length
+
+let percent=0
+
+if(total>0){
+percent=(completed/total)*100
+}
+
+document.getElementById("progress").style.width=percent+"%"
+
+const message=document.getElementById("message")
+
+if(percent===100 && total>0){
+message.innerText="🎉 Perfect day!"
+showReward()
+}
+else if(percent>=50){
+message.innerText="🔥 You're halfway there!"
+}
+else if(percent>0){
+message.innerText="💪 Keep going!"
+}
+else{
+message.innerText="Start your day strong 🌱"
+}
+
+}
+
+function showReward(){
+
+const popup=document.getElementById("rewardPopup")
+popup.style.display="block"
+
+setTimeout(()=>{
+popup.style.display="none"
+},3000)
+
+}
+
+renderTasks()
+
+</script>
+
+</body>
+</html>
